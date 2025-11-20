@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ByteScholar - Your AI Learning Companion</title>
+    <style>
+        /* === CSS VARIABLES FOR THEME === */
+        :root {
+            --primary-blue: #2563eb;
+            --edu-green: #10b981;
+            --bg-white: #ffffff;
+            --bg-light: #f8fafc;
+            --text-dark: #1e293b;
+            --text-light: #64748b;
+            --border-light: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        /* === BASE STYLES === */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* === CHAT HEADER === */
+        .chat-header {
+            background: var(--bg-white);
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border-light);
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .bot-identity h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary-blue);
+        }
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+            color: var(--text-light);
+        }
+        .status-dot {
+            height: 8px;
+            width: 8px;
+            border-radius: 50%;
+            background-color: var(--edu-green); /* Online by default */
+        }
+        .status-dot.offline {
+            background-color: var(--text-light);
+        }
+
+        /* === CHAT MESSAGE CONTAINER === */
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .message {
+            max-width: 80%;
+            padding: 0.75rem 1rem;
+            border-radius: 1rem;
+            line-height: 1.4;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .user-message {
+            align-self: flex-end;
+            background-color: var(--primary-blue);
+            color: white;
+            border-bottom-right-radius: 0.25rem;
+        }
+        .bot-message {
+            align-self: flex-start;
+            background-color: var(--bg-white);
+            border: 1px solid var(--border-light);
+            color: var(--text-dark);
+            border-bottom-left-radius: 0.25rem;
+        }
+        .message-meta {
+            font-size: 0.7rem;
+            margin-top: 0.25rem;
+            opacity: 0.7;
+        }
+
+        /* === TYPING INDICATOR === */
+        .typing-indicator {
+            align-self: flex-start;
+            background-color: var(--bg-white);
+            border: 1px solid var(--border-light);
+            border-radius: 1rem;
+            border-bottom-left-radius: 0.25rem;
+            padding: 0.75rem 1rem;
+            display: none; /* Hidden by default */
+        }
+        .typing-dots {
+            display: flex;
+            gap: 0.25rem;
+        }
+        .typing-dot {
+            height: 6px;
+            width: 6px;
+            border-radius: 50%;
+            background-color: var(--text-light);
+            animation: typingPulse 1.5s infinite ease-in-out;
+        }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typingPulse {
+            0%, 60%, 100% { transform: scale(1); opacity: 0.5; }
+            30% { transform: scale(1.2); opacity: 1; }
+        }
+
+        /* === QUICK REPLIES === */
+        .quick-replies {
+            padding: 0 1.5rem 1rem;
+            display: flex;
+            gap: 0.5rem;
+            overflow-x: auto;
+        }
+        .quick-reply-btn {
+            flex-shrink: 0;
+            padding: 0.5rem 1rem;
+            background-color: var(--bg-white);
+            border: 1px solid var(--border-light);
+            border-radius: 2rem;
+            color: var(--text-dark);
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .quick-reply-btn:hover {
+            background-color: var(--primary-blue);
+            color: white;
+            border-color: var(--primary-blue);
+        }
+
+        /* === USER INPUT AREA === */
+        .input-area {
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--border-light);
+            background-color: var(--bg-white);
+            display: flex;
+            gap: 0.75rem;
+            align-items: flex-end;
+        }
+        .input-wrapper {
+            flex: 1;
+            display: flex;
+            border: 1px solid var(--border-light);
+            border-radius: 2rem;
+            padding: 0.5rem;
+            background-color: var(--bg-light);
+        }
+        #user-input {
+            flex: 1;
+            border: none;
+            outline: none;
+            background: transparent;
+            padding: 0 0.5rem;
+            resize: none;
+            max-height: 100px;
+            font-size: 1rem;
+        }
+        #voice-btn, #send-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-light);
+            border-radius: 50%;
+            padding: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        #voice-btn:hover, #send-btn:hover {
+            background-color: var(--border-light);
+            color: var(--primary-blue);
+        }
+        #send-btn {
+            background-color: var(--primary-blue);
+            color: white;
+        }
+        #send-btn:hover {
+            background-color: #1d4ed8; /* A darker blue */
+        }
+
+        /* === UTILITY CLASSES === */
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- MAIN APPLICATION CONTAINER -->
+    <div id="app">
+        <!-- CHAT HEADER with Status -->
+        <header class="chat-header">
+            <div class="bot-identity">
+                <h1>ByteScholar</h1>
+            </div>
+            <div class="status-indicator">
+                <div class="status-dot" id="status-dot"></div>
+                <span id="status-text">ByteScholar is online</span>
+            </div>
+        </header>
+
+        <!-- MAIN CHAT MESSAGE CONTAINER -->
+        <div class="chat-container" id="chat-container">
+            <!-- Messages will be dynamically inserted here by JavaScript -->
+            
+            <!-- TYPING INDICATOR (Hidden by default) -->
+            <div class="typing-indicator" id="typing-indicator">
+                <div class="typing-dots">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- QUICK REPLY BUTTONS -->
+        <div class="quick-replies" id="quick-replies">
+            <!-- Quick reply buttons will be dynamically inserted here -->
+        </div>
+
+        <!-- USER INPUT AREA -->
+        <div class="input-area">
+            <div class="input-wrapper">
+                <textarea 
+                    id="user-input" 
+                    placeholder="Type your message or click the mic to speak..." 
+                    rows="1"
+                ></textarea>
+                <button id="voice-btn" type="button" title="Click to speak">
+                    <!-- Simple microphone icon using SVG -->
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
+                        <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
+                    </svg>
+                </button>
+            </div>
+            <button id="send-btn" type="button" title="Send message">
+                <!-- Send icon using SVG -->
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+    <!-- OFFLINE KNOWLEDGE PACKS - Stored as JSON in script tags -->
+<!-- These will be loaded by the OfflineBrain module -->
+<script type="application/json" id="knowledge-pack-math">
+    {
+        "subject": "math",
+        "greeting": "Hi! I'm ready to help you with Math. What topic are we exploring today?",
+        "intents": [
+            {
+                "triggers": ["hello", "hi", "hey", "greetings", "what's up"],
+                "response": "Hello! Ready to learn some Math?",
+                "mood": "friendly"
+            },
+            {
+                "triggers": ["teach me math", "math help", "learn math", "algebra"],
+                "response": "I'd love to help with Math! Let's start with Basic Algebra. Ready for your first equation?",
+                "setsMode": "tutor",
+                "setsSubject": "math",
+                "quickReplies": ["Ready!", "Show me the first problem"]
+            }
+        ],
+        "tutorModules": {
+            "basic_algebra": {
+                "name": "Basic Algebra",
+                "steps": [
+                    {
+                        "question": "Let's start with a simple equation. Solve for x: x + 7 = 15. What do you think x is?",
+                        "userInputValidation": ["yes", "ready", "ok", "next", "go", "sure"],
+                        "responseIfValid": "Great! Let's start with simple equations. Solve for x: x + 7 = 15. What do you think x is?",
+                        "hint": "What number, when added to 7, gives 15?",
+                        "answer": "8",
+                        "responseIfCorrect": "🎉 Perfect! You got it! x = 8 because 8 + 7 = 15.",
+                        "responseIfIncorrect": "Not quite. Remember, we need to isolate x. Try subtracting 7 from both sides of the equation.",
+                        "quickReplies": ["I need a hint", "Explain the steps", "Next problem"]
+                    }
+                ]
+            }
+        }
+    }
+</script>
+
+<script type="application/json" id="knowledge-pack-english">
+    {
+        "subject": "english",
+        "greeting": "Hello! Ready to improve your English skills?",
+        "intents": [
+            {
+                "triggers": ["hello", "hi", "hey", "greetings"],
+                "response": "Hi there! Excited to work on English with you!",
+                "mood": "friendly"
+            },
+            {
+                "triggers": ["teach me english", "english help", "learn english", "grammar", "parts of speech"],
+                "response": "I'd love to help with English! Let's start with Parts of Speech. Ready to begin?",
+                "setsMode": "tutor",
+                "setsSubject": "english",
+                "quickReplies": ["Ready!", "Start with nouns"]
+            }
+        ],
+        "tutorModules": {
+            "parts_of_speech": {
+                "name": "Parts of Speech",
+                "steps": [
+                    {
+                        "question": "Let's start with nouns! A noun is a person, place, or thing. In the sentence 'The cat sat on the mat,' which word is a noun?",
+                        "userInputValidation": ["yes", "ready", "ok", "next", "go", "sure"],
+                        "responseIfValid": "Let's start with nouns! A noun is a person, place, or thing. In the sentence 'The cat sat on the mat,' which word is a noun?",
+                        "hint": "Look for words that represent a person, place, or thing in the sentence.",
+                        "answer": "cat",
+                        "alternativeAnswers": ["mat"],
+                        "responseIfCorrect": "Excellent! Both 'cat' and 'mat' are nouns. 'Cat' is an animal (thing) and 'mat' is an object (thing).",
+                        "responseIfIncorrect": "Good try! Remember, nouns are people, places, or things. In this sentence, 'cat' and 'mat' are both nouns.",
+                        "quickReplies": ["I need a hint", "Give me another example", "Next lesson"]
+                    }
+                ]
+            }
+        }
+    }
+</script>
+<!-- MAIN JAVESCRIPT -->
+<script>
+    // ===== CONFIGURATION =====
+    // SECURITY NOTE: These are placeholders. For production, use environment variables.
+    // You will replace these with your actual values during deployment.
+    const CONFIG = {
+        // OpenAI API Configuration (Will be set securely via environment variables)
+        openai: {
+            apiKey: '', // WILL BE SET VIA ENVIRONMENT VARIABLE
+            endpoint: 'https://api.openai.com/v1/chat/completions',
+            model: 'gpt-3.5-turbo'
+        },
+        
+        // Firebase Configuration (Will be set securely via environment variables)
+        firebase: {
+            // THESE WILL BE SET VIA ENVIRONMENT VARIABLES
+            apiKey: '',
+            authDomain: '',
+            projectId: '',
+            storageBucket: '',
+            messagingSenderId: '',
+            appId: ''
+        },
+        
+        // Application Settings
+        app: {
+            name: 'ByteScholar',
+            version: '1.0.0',
+            maxMemory: 5, // Number of messages to remember
+            typingDelay: { min: 800, max: 1500 }, // Realistic typing simulation
+            defaultSubjects: ['math', 'english']
+        }
+    };
+
+    // ===== GLOBAL STATE MANAGEMENT =====
+    // This object tracks everything about the current conversation and bot state
+    let AppState = {
+        // Conversation memory (last 5 messages for context)
+        memory: [],
+        
+        // Network status
+        isOnline: navigator.onLine,
+        
+        // Current operational mode
+        currentMode: 'chat', // 'chat' or 'tutor'
+        currentSubject: null, // 'math', 'english', etc.
+        
+        // Tutor-specific state
+        tutorState: {
+            activeModule: null, // 'basic_algebra', 'parts_of_speech'
+            currentStep: 0,     // Current step in the module
+            userScore: 0,       // Track correct answers
+            totalQuestions: 0   // Track total questions asked
+        },
+        
+        // User persona tracking (builds over time)
+        userPersona: {
+            name: null,
+            preferredSubjects: [],
+            interactionStyle: 'neutral' // 'direct', 'detailed', 'casual'
+        },
+        
+        // Bot personality & mood
+        botMood: 'friendly', // 'friendly', 'professional', 'enthusiastic'
+        messageCount: 0,
+        
+        // Session analytics
+        sessionStart: new Date(),
+        messagesExchanged: 0
+    };
+
+    // ===== LOAD KNOWLEDGE PACKS =====
+    // This function loads the JSON knowledge packs from the script tags
+    function loadKnowledgePacks() {
+        try {
+            const mathPack = document.getElementById('knowledge-pack-math');
+            const englishPack = document.getElementById('knowledge-pack-english');
+            
+            if (mathPack && englishPack) {
+                KnowledgeBase.math = JSON.parse(mathPack.textContent);
+                KnowledgeBase.english = JSON.parse(englishPack.textContent);
+                console.log('✓ Knowledge packs loaded successfully');
+            } else {
+                console.error('✗ Could not find knowledge packs in DOM');
+            }
+        } catch (error) {
+            console.error('✗ Error loading knowledge packs:', error);
+        }
+    }
+    // ===== KNOWLEDGE BASE =====
+// This stores all the offline knowledge and tutor content
+const KnowledgeBase = {
+    math: null,
+    english: null,
+    // Additional subjects can be added here
+};
+
+// ===== MODULE 1: FIREBASE INTEGRATION =====
+// Handles cloud storage of conversations (optional - works offline without this)
+const Database = {
+    isInitialized: false,
+    
+    async init() {
+        if (!CONFIG.firebase.apiKey) {
+            console.log('ℹ️  Firebase not configured - running in offline mode');
+            return;
+        }
+        
+        try {
+            // Firebase will be initialized here when credentials are provided
+            console.log('✓ Firebase initialized');
+            this.isInitialized = true;
+        } catch (error) {
+            console.error('✗ Firebase initialization failed:', error);
+            this.isInitialized = false;
+        }
+    },
+    
+    async saveMessage(sender, text, metadata = {}) {
+        if (!this.isInitialized) return;
+        
+        // Implementation for saving messages to Firestore
+        // This will be fully implemented when Firebase is configured
+        const messageData = {
+            sender,
+            text,
+            timestamp: new Date(),
+            sessionId: this.getSessionId(),
+            ...metadata
+        };
+        
+        console.log('💾 Message saved to cloud:', messageData);
+    },
+    
+    getSessionId() {
+        // Generate or retrieve a unique session ID
+        let sessionId = localStorage.getItem('bytescholar_session_id');
+        if (!sessionId) {
+            sessionId = 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            localStorage.setItem('bytescholar_session_id', sessionId);
+        }
+        return sessionId;
+    }
+};
+
+// ===== MODULE 2: OPENAI API CLIENT =====
+// Handles intelligent responses when online
+const AICloud = {
+    async generateResponse(userMessage, conversationHistory) {
+        if (!CONFIG.openai.apiKey) {
+            throw new Error('OpenAI API key not configured');
+        }
+        
+        if (!AppState.isOnline) {
+            throw new Error('No internet connection');
+        }
+        
+        // Construct the prompt with context, memory, and personality
+        const prompt = this.constructPrompt(userMessage, conversationHistory);
+        
+        try {
+            const response = await fetch(CONFIG.openai.endpoint, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${CONFIG.openai.apiKey}`
+                },
+                body: JSON.stringify({
+                    model: CONFIG.openai.model,
+                    messages: prompt,
+                    temperature: 0.7,
+                    max_tokens: 500
+                })
+            });
+            
+            if (!response.ok) {
+                throw new Error(`API error: ${response.status}`);
+            }
+            
+            const data = await response.json();
+            return data.choices[0].message.content;
+            
+        } catch (error) {
+            console.error('OpenAI API error:', error);
+            throw error;
+        }
+    },
+    
+    constructPrompt(userMessage, conversationHistory) {
+        // Build a sophisticated prompt that includes:
+        // - Bot personality and capabilities
+        // - Conversation context and memory
+        // - Current mode (chat/tutor) and subject
+        const systemMessage = {
+            role: 'system',
+            content: `You are ByteScholar, an AI learning companion. 
+            Current Mode: ${AppState.currentMode} ${AppState.currentSubject ? '(' + AppState.currentSubject + ')' : ''}
+            Personality: ${AppState.botMood}, knowledgeable, patient, encouraging.
+            Capabilities: Tutor mode (Math, English), general conversation, context awareness.
+            Always be engaging and educational. Use appropriate emojis occasionally.`
+        };
+        
+        const messages = [systemMessage];
+        
+        // Add conversation history for context
+        conversationHistory.forEach(msg => {
+            messages.push({
+                role: msg.sender === 'user' ? 'user' : 'assistant',
+                content: msg.text
+            });
+        });
+        
+        // Add the current user message
+        messages.push({ role: 'user', content: userMessage });
+        
+        return messages;
+    }
+};
+
+// ===== MODULE 3: OFFLINE RULE ENGINE & TUTOR MODE =====
+// The core intelligence that works without internet
+const OfflineBrain = {
+    // Process user message and generate appropriate response
+    processIntent(userMessage) {
+        const lowerMessage = userMessage.toLowerCase().trim();
+        
+        // Check for tutor mode triggers first
+        const tutorResponse = this.handleTutorMode(lowerMessage);
+        if (tutorResponse) return tutorResponse;
+        
+        // Check subject-specific intents
+        const subjectResponse = this.handleSubjectIntents(lowerMessage);
+        if (subjectResponse) return subjectResponse;
+        
+        // General conversation fallbacks
+        return this.generateFallbackResponse(lowerMessage);
+    },
+    
+    // Handle tutor mode logic
+    handleTutorMode(message) {
+        if (AppState.currentMode !== 'tutor') return null;
+        
+        const subject = AppState.currentSubject;
+        const module = AppState.tutorState.activeModule;
+        
+        if (!subject || !module) return null;
+        
+        const knowledge = KnowledgeBase[subject];
+        if (!knowledge || !knowledge.tutorModules[module]) return null;
+        
+        const currentStep = knowledge.tutorModules[module].steps[AppState.tutorState.currentStep];
+        if (!currentStep) return null;
+        
+        // Check if user is asking for help
+        if (message.includes('hint') || message.includes('help')) {
+            return {
+                text: currentStep.hint,
+                quickReplies: currentStep.quickReplies || ['Got it', 'Next step'],
+                mood: 'helpful'
+            };
+        }
+        
+        // Check if answer is correct
+        const isCorrect = this.checkAnswer(message, currentStep.answer, currentStep.alternativeAnswers);
+        
+        if (isCorrect) {
+            AppState.tutorState.userScore++;
+            AppState.tutorState.currentStep++;
+            return {
+                text: currentStep.responseIfCorrect,
+                quickReplies: ['Next lesson', 'More practice', 'Switch subject'],
+                mood: 'enthusiastic'
+            };
+        } else {
+            return {
+                text: currentStep.responseIfIncorrect,
+                quickReplies: ['Try again', 'I need a hint', 'Explain more'],
+                mood: 'encouraging'
+            };
+        }
+    },
+    
+    // Check if user's answer matches expected answer(s)
+    checkAnswer(userAnswer, correctAnswer, alternativeAnswers = []) {
+        const normalizedUser = userAnswer.toLowerCase().trim();
+        const normalizedCorrect = correctAnswer.toLowerCase().trim();
+        
+        if (normalizedUser === normalizedCorrect) return true;
+        
+        // Check alternative answers
+        return alternativeAnswers.some(alt => 
+            normalizedUser === alt.toLowerCase().trim()
+        );
+    },
+    
+    // Handle subject-specific conversations
+    handleSubjectIntents(message) {
+        for (const subject of CONFIG.app.defaultSubjects) {
+            const knowledge = KnowledgeBase[subject];
+            if (!knowledge) continue;
+            
+            for (const intent of knowledge.intents) {
+                for (const trigger of intent.triggers) {
+                    if (message.includes(trigger)) {
+                        // Update app state if intent specifies mode/subject
+                        if (intent.setsMode) AppState.currentMode = intent.setsMode;
+                        if (intent.setsSubject) AppState.currentSubject = intent.setsSubject;
+                        if (intent.setsSubject && intent.setsMode === 'tutor') {
+                            // Initialize tutor state for the subject
+                            this.initializeTutorMode(intent.setsSubject);
+                        }
+                        
+                        return {
+                            text: intent.response,
+                            quickReplies: intent.quickReplies || [],
+                            mood: intent.mood || 'friendly'
+                        };
+                    }
+                }
+            }
+        }
+        return null;
+    },
+    
+    // Initialize tutor mode for a subject
+    initializeTutorMode(subject) {
+        const knowledge = KnowledgeBase[subject];
+        if (!knowledge) return;
+        
+        // Get the first available module
+        const firstModule = Object.keys(knowledge.tutorModules)[0];
+        if (firstModule) {
+            AppState.tutorState.activeModule = firstModule;
+            AppState.tutorState.currentStep = 0;
+            AppState.tutorState.userScore = 0;
+            AppState.tutorState.totalQuestions = knowledge.tutorModules[firstModule].steps.length;
+        }
+    },
+    
+    // Generate fallback responses when no specific intent is matched
+    generateFallbackResponse(message) {
+        const fallbacks = [
+            "I'm not quite sure I understand. Could you try rephrasing that?",
+            "That's an interesting point! Could you tell me more about what you're looking for?",
+            "I'm here to help with Math, English, or just have a chat. What would you like to explore?",
+            "Hmm, I'm not sure about that one. Maybe we could try a Math problem or English lesson instead?",
+            "I'm still learning! Could you ask me about Math, English, or we can just have a conversation?"
+        ];
+        
+        const randomFallback = fallbacks[Math.floor(Math.random() * fallbacks.length)];
+        
+        return {
+            text: randomFallback,
+            quickReplies: ["Teach me Math", "Teach me English", "Just chat"],
+            mood: 'friendly'
+        };
+    }
+};
+
+// ===== MODULE 4: UI CONTROLLER =====
+// Manages all user interface updates and interactions
+const UIController = {
+    // Display a message in the chat
+    displayMessage(sender, text, metadata = {}) {
+        const chatContainer = document.getElementById('chat-container');
+        const messageDiv = document.createElement('div');
+        
+        messageDiv.className = `message ${sender}-message`;
+        messageDiv.innerHTML = `
+            <div class="message-text">${this.escapeHtml(text)}</div>
+            <div class="message-meta">${this.formatMessageMeta(metadata)}</div>
+        `;
+        
+        // Insert before the typing indicator
+        const typingIndicator = document.getElementById('typing-indicator');
+        chatContainer.insertBefore(messageDiv, typingIndicator);
+        
+        // Scroll to bottom
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+        
+        // Add to memory
+        if (sender === 'user' || sender === 'bot') {
+            AppState.memory.push({ sender, text, timestamp: new Date() });
+            // Keep only the last N messages in memory
+            if (AppState.memory.length > CONFIG.app.maxMemory) {
+                AppState.memory = AppState.memory.slice(-CONFIG.app.maxMemory);
+            }
+        }
+    },
+    
+    // Show typing indicator
+    showTypingIndicator() {
+        const indicator = document.getElementById('typing-indicator');
+        indicator.style.display = 'block';
+        document.getElementById('chat-container').scrollTop = document.getElementById('chat-container').scrollHeight;
+    },
+    
+    // Hide typing indicator
+    hideTypingIndicator() {
+        const indicator = document.getElementById('typing-indicator');
+        indicator.style.display = 'none';
+    },
+    
+    // Show quick reply buttons
+    showQuickReplies(buttons) {
+        const container = document.getElementById('quick-replies');
+        container.innerHTML = '';
+        
+        buttons.forEach(buttonText => {
+            const button = document.createElement('button');
+            button.className = 'quick-reply-btn';
+            button.textContent = buttonText;
+            button.onclick = () => this.handleQuickReply(buttonText);
+            container.appendChild(button);
+        });
+    },
+    
+    // Handle quick reply selection
+    handleQuickReply(text) {
+        // Simulate user sending this message
+        document.getElementById('user-input').value = text;
+        this.handleUserSend();
+    },
+    
+    // Update online/offline status
+    updateStatusIndicator() {
+        const dot = document.getElementById('status-dot');
+        const text = document.getElementById('status-text');
+        
+        if (AppState.isOnline) {
+        dot.className = 'status-dot';
+                    text.textContent = 'ByteScholar is online';
+                } else {
+                    dot.className = 'status-dot offline';
+                    text.textContent = 'ByteScholar is offline, but I can still help with Math, English, and our chat history!';
+                }
+            },
+            
+            // Utility: Escape HTML to prevent XSS
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            },
+            
+            // Format message metadata (time, mood, etc.)
+            formatMessageMeta(metadata) {
+                const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const parts = [time];
+                
+                if (metadata.mood) {
+                    parts.push(metadata.mood);
+                }
+                
+                return parts.join(' • ');
+            },
+            
+            // Clear the user input field
+            clearInput() {
+                document.getElementById('user-input').value = '';
+            }
+        };
+                // ===== MODULE 5: VOICE INPUT HANDLER =====
+        const VoiceInput = {
+            recognition: null,
+            isListening: false,
+            
+            init() {
+                // Check if browser supports speech recognition
+                if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                    console.log('ℹ️ Speech recognition not supported in this browser');
+                    document.getElementById('voice-btn').style.display = 'none';
+                    return;
+                }
+                
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                this.recognition = new SpeechRecognition();
+                
+                this.recognition.continuous = false;
+                this.recognition.interimResults = false;
+                this.recognition.lang = 'en-US';
+                
+                this.recognition.onstart = () => {
+                    this.isListening = true;
+                    this.updateVoiceButton();
+                    console.log('🎤 Voice recognition started...');
+                };
+                
+                this.recognition.onresult = (event) => {
+                    const transcript = event.results[0][0].transcript;
+                    document.getElementById('user-input').value = transcript;
+                    this.isListening = false;
+                    this.updateVoiceButton();
+                    console.log('🎤 Voice input:', transcript);
+                };
+                
+                this.recognition.onerror = (event) => {
+                    console.error('Voice recognition error:', event.error);
+                    this.isListening = false;
+                    this.updateVoiceButton();
+                    
+                    if (event.error === 'not-allowed') {
+                        UIController.displayMessage('bot', 'Microphone access is blocked. Please allow microphone permissions to use voice input.', { mood: 'helpful' });
+                    }
+                };
+                
+                this.recognition.onend = () => {
+                    this.isListening = false;
+                    this.updateVoiceButton();
+                };
+            },
+            
+            startListening() {
+                if (!this.recognition) {
+                    UIController.displayMessage('bot', 'Voice input is not supported in your browser.', { mood: 'apologetic' });
+                    return;
+                }
+                
+                try {
+                    this.recognition.start();
+                } catch (error) {
+                    console.error('Error starting voice recognition:', error);
+                }
+            },
+            
+            updateVoiceButton() {
+                const voiceBtn = document.getElementById('voice-btn');
+                if (this.isListening) {
+                    voiceBtn.style.color = 'var(--edu-green)';
+                    voiceBtn.title = 'Listening...';
+                } else {
+                    voiceBtn.style.color = 'var(--text-light)';
+                    voiceBtn.title = 'Click to speak';
+                }
+            }
+        };
+
+        // ===== EVENT HANDLERS & MESSAGE PROCESSING =====
+        const EventHandlers = {
+            init() {
+                // Send button click handler
+                document.getElementById('send-btn').addEventListener('click', () => {
+                    this.handleUserSend();
+                });
+                
+                // Enter key handler in textarea
+                document.getElementById('user-input').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        this.handleUserSend();
+                    }
+                });
+                
+                // Voice button click handler
+                document.getElementById('voice-btn').addEventListener('click', () => {
+                    VoiceInput.startListening();
+                });
+                
+                // Online/offline detection
+                window.addEventListener('online', () => {
+                    AppState.isOnline = true;
+                    UIController.updateStatusIndicator();
+                    console.log('🌐 App is online');
+                });
+                
+                window.addEventListener('offline', () => {
+                    AppState.isOnline = false;
+                    UIController.updateStatusIndicator();
+                    console.log('📴 App is offline');
+                });
+                
+                // Auto-resize textarea
+                document.getElementById('user-input').addEventListener('input', function() {
+                    this.style.height = 'auto';
+                    this.style.height = (this.scrollHeight) + 'px';
+                });
+            },
+            
+            async handleUserSend() {
+                const userInput = document.getElementById('user-input').value.trim();
+                if (!userInput) return;
+                
+                // Clear input immediately
+                UIController.clearInput();
+                
+                // Display user message
+                UIController.displayMessage('user', userInput);
+                
+                // Show typing indicator
+                UIController.showTypingIndicator();
+                
+                try {
+                    // Simulate realistic typing delay
+                    const typingDelay = Math.random() * 
+                        (CONFIG.app.typingDelay.max - CONFIG.app.typingDelay.min) + 
+                        CONFIG.app.typingDelay.min;
+                    
+                    await new Promise(resolve => setTimeout(resolve, typingDelay));
+                    
+                    // Generate bot response
+                    const botResponse = await this.generateBotResponse(userInput);
+                    
+                    // Hide typing indicator
+                    UIController.hideTypingIndicator();
+                    
+                    // Display bot response
+                    UIController.displayMessage('bot', botResponse.text, { 
+                        mood: botResponse.mood || 'friendly' 
+                    });
+                    
+                    // Show quick replies if available
+                    if (botResponse.quickReplies && botResponse.quickReplies.length > 0) {
+                        UIController.showQuickReplies(botResponse.quickReplies);
+                    }
+                    
+                    // Save to database if available
+                    await Database.saveMessage('user', userInput);
+                    await Database.saveMessage('bot', botResponse.text, { 
+                        mood: botResponse.mood,
+                        mode: AppState.currentMode,
+                        subject: AppState.currentSubject
+                    });
+                    
+                    // Update analytics
+                    AppState.messagesExchanged += 2;
+                    
+                } catch (error) {
+                    console.error('Error processing message:', error);
+                    UIController.hideTypingIndicator();
+                    
+                    // Show error message to user
+                    const errorMessage = AppState.isOnline ? 
+                        "I'm having trouble connecting to my knowledge base. Let me try using my offline capabilities..." :
+                        "I'm currently offline, but let me help you with what I know...";
+                    
+                    UIController.displayMessage('bot', errorMessage, { mood: 'apologetic' });
+                    
+                    // Fallback to offline processing
+                    try {
+                        const offlineResponse = OfflineBrain.processIntent(userInput);
+                        if (offlineResponse) {
+                            UIController.displayMessage('bot', offlineResponse.text, { 
+                                mood: offlineResponse.mood 
+                            });
+                            if (offlineResponse.quickReplies) {
+                                UIController.showQuickReplies(offlineResponse.quickReplies);
+                            }
+                        }
+                    } catch (fallbackError) {
+                        console.error('Fallback also failed:', fallbackError);
+                        UIController.displayMessage('bot', 
+                            "I'm having some technical difficulties. Please try again in a moment.", 
+                            { mood: 'apologetic' }
+                        );
+                    }
+                }
+            },
+            
+            async generateBotResponse(userMessage) {
+                // Try online AI first if available and online
+                if (AppState.isOnline && CONFIG.openai.apiKey) {
+                    try {
+                        const aiResponse = await AICloud.generateResponse(userMessage, AppState.memory);
+                        return {
+                            text: aiResponse,
+                            mood: 'knowledgeable',
+                            quickReplies: ["More details", "Teach me something", "Let's chat"]
+                        };
+                    } catch (error) {
+                        console.log('Online AI failed, falling back to offline brain:', error);
+                        // Fall through to offline processing
+                    }
+                }
+                
+                // Use offline rule-based brain
+                return OfflineBrain.processIntent(userMessage);
+            }
+        };
+
+        // ===== APPLICATION INITIALIZATION =====
+        async function init() {
+            console.log('🚀 Initializing ByteScholar...');
+            
+            try {
+                // Load knowledge packs first
+                loadKnowledgePacks();
+                
+                // Initialize modules
+                await Database.init();
+                VoiceInput.init();
+                EventHandlers.init();
+                UIController.updateStatusIndicator();
+                
+                // Show welcome message after a brief delay
+                setTimeout(() => {
+                    const welcomeMessage = "Hi there! I'm ByteScholar, your learning companion. Ready to tackle some Math or English, or shall we just vibe?";
+                    UIController.displayMessage('bot', welcomeMessage, { mood: 'friendly' });
+                    UIController.showQuickReplies(["Let's dive into Math", "Let's explore English", "Just vibe and chat"]);
+                }, 1000);
+                
+                console.log('✅ ByteScholar initialized successfully!');
+                
+            } catch (error) {
+                console.error('❌ Failed to initialize ByteScholar:', error);
+                UIController.displayMessage('bot', 
+                    "I'm having trouble starting up. Please refresh the page and try again.", 
+                    { mood: 'apologetic' }
+                );
+            }
+        }
+
+        // ===== START THE APPLICATION =====
+        // Initialize when DOM is fully loaded
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+
+    </script>
+</body>
+</html>
